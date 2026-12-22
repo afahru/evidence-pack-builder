@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+# Exported bundles/packs created while testing locally
+*.evidence.json
+evidence-pack-*.md
+evidence-pack-*.json
+.kiro/

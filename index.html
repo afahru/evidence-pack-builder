@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Penyusun evidence pack bug bounty offline dari data sintetis.">
+  <title>Evidence Pack Builder (offline, data sintetis)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke konten utama</a>
+
+  <div class="safety-banner" role="note" aria-label="Aturan keamanan">
+    <strong>Hanya data sintetis.</strong>
+    <span>Aplikasi ini tidak menghubungi target, tidak membuat panggilan jaringan, dan tidak menerima kredensial atau rahasia asli. Isi file tidak pernah disimpan.</span>
+  </div>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">EP</span>
+      <div>
+        <h1>Evidence Pack Builder</h1>
+        <p class="subtitle">Susun timeline, marker, checklist redaksi, dan manifest hash, lalu ekspor bundel Markdown yang aman.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="gate-pill" class="pill" role="status" aria-live="polite">Memeriksa…</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Bagian aplikasi">
+    <button role="tab" id="tab-report" aria-controls="panel-report" aria-selected="true">Laporan</button>
+    <button role="tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false" tabindex="-1">Timeline <span class="count" id="count-timeline">0</span></button>
+    <button role="tab" id="tab-markers" aria-controls="panel-markers" aria-selected="false" tabindex="-1">Marker <span class="count" id="count-markers">0</span></button>
+    <button role="tab" id="tab-checklist" aria-controls="panel-checklist" aria-selected="false" tabindex="-1">Checklist <span class="count" id="count-checklist">0%</span></button>
+    <button role="tab" id="tab-hashes" aria-controls="panel-hashes" aria-selected="false" tabindex="-1">Hash File <span class="count" id="count-hashes">0</span></button>
+    <button role="tab" id="tab-export" aria-controls="panel-export" aria-selected="false" tabindex="-1">Ekspor</button>
+    <button role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false" tabindex="-1">Data</button>
+  </nav>
+
+  <div class="layout">
+    <main id="main" tabindex="-1">
+
+      <!-- ===================== LAPORAN ===================== -->
+      <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" class="panel">
+        <div class="card">
+          <h2>Detail laporan</h2>
+          <p class="hint">Gunakan nama program, host, dan akun rekaan (misalnya <code>example.invalid</code>).</p>
+          <form id="report-form" class="grid-form" novalidate>
+            <label class="field span-2">Judul laporan
+              <input name="title" type="text" maxlength="200" required>
+            </label>
+            <label class="field">Program (sintetis)
+              <input name="program" type="text" maxlength="200">
+            </label>
+            <label class="field">Alias peneliti
+              <input name="researcher" type="text" maxlength="200" autocomplete="off">
+            </label>
+            <label class="field">Severity
+              <select name="severity">
+                <option value="informational">Informational</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </label>
+            <label class="field span-2">Ringkasan
+              <textarea name="summary" rows="4" maxlength="5000"></textarea>
+            </label>
+            <label class="field span-2">Dampak
+              <textarea name="impact" rows="3" maxlength="5000"></textarea>
+            </label>
+            <label class="field span-2">Catatan
+              <textarea name="notes" rows="2" maxlength="5000"></textarea>
+            </label>
+            <div class="form-errors span-2" id="report-errors" role="alert" aria-live="assertive"></div>
+            <div class="actions span-2">
+              <button type="submit" class="btn primary">Simpan laporan</button>
+              <span class="saved-note" id="report-saved" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================== TIMELINE ===================== -->
+      <section id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline" class="panel" hidden>
+        <div class="card">
+          <h2 id="event-form-title">Tambah event</h2>
+          <form id="event-form" class="grid-form" novalidate>
+            <input type="hidden" name="id">
+            <label class="field">Waktu
+              <input name="time" type="datetime-local" step="1" required>
+            </label>
+            <label class="field">Label sumber
+              <input name="source" type="text" maxlength="200" placeholder="mis. Proxy log (sintetis)">
+            </label>
+            <label class="field span-2">Judul
+              <input name="title" type="text" maxlength="200" required>
+            </label>
+            <label class="field span-2">Deskripsi
+              <textarea name="description" rows="3" maxlength="5000"></textarea>
+            </label>
+            <fieldset class="field span-2 marker-picker">
+              <legend>Referensi marker</legend>
+              <div id="event-marker-options" class="chip-options"></div>
+            </fieldset>
+            <div class="form-errors span-2" id="event-errors" role="alert" aria-live="assertive"></div>
+            <div class="actions span-2">
+              <button type="submit" class="btn primary" id="event-submit">Tambah event</button>
+              <button type="button" class="btn" id="event-cancel" hidden>Batal edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Timeline</h2>
+            <div class="segmented" role="radiogroup" aria-label="Mode tampilan timeline">
+              <label><input type="radio" name="tl-mode" value="sorted" checked> Urut waktu</label>
+              <label><input type="radio" name="tl-mode" value="manual"> Urutan manual</label>
+            </div>
+          </div>
+          <p class="hint" id="tl-mode-hint">Tampilan diurutkan menurut waktu. Bundel ekspor selalu memakai urutan waktu; urutan manual dipakai sebagai pemecah seri bila waktunya sama.</p>
+          <ol id="timeline-list" class="item-list"></ol>
+          <div id="timeline-empty" class="empty" hidden>
+            <p>Belum ada event. Tambahkan event pertama di atas, atau muat data seed sintetis dari tab <strong>Data</strong>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== MARKER ===================== -->
+      <section id="panel-markers" role="tabpanel" aria-labelledby="tab-markers" class="panel" hidden>
+        <div class="card">
+          <h2 id="marker-form-title">Tambah marker</h2>
+          <form id="marker-form" class="grid-form" novalidate>
+            <input type="hidden" name="originalId">
+            <label class="field">ID marker
+              <input name="id" type="text" maxlength="9" placeholder="MK-001" required pattern="MK-[0-9]{3,6}" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">Label
+              <input name="label" type="text" maxlength="200" required>
+            </label>
+            <label class="field">Tipe
+              <select name="type">
+                <option value="endpoint">Endpoint</option>
+                <option value="parameter">Parameter</option>
+                <option value="header">Header</option>
+                <option value="screenshot">Screenshot</option>
+                <option value="log">Log</option>
+                <option value="request">Request</option>
+                <option value="response">Response</option>
+                <option value="identifier">Identifier</option>
+                <option value="other">Lainnya</option>
+              </select>
+            </label>
+            <label class="field">Status redaksi
+              <select name="status">
+                <option value="unredacted">Belum diredaksi</option>
+                <option value="pending">Menunggu</option>
+                <option value="redacted">Sudah diredaksi</option>
+              </select>
+            </label>
+            <label class="field span-2">Catatan lokasi
+              <input name="location" type="text" maxlength="5000" placeholder="mis. Request baris 3, header sesi">
+            </label>
+            <div class="form-errors span-2" id="marker-errors" role="alert" aria-live="assertive"></div>
+            <div class="actions span-2">
+              <button type="submit" class="btn primary" id="marker-submit">Tambah marker</button>
+              <button type="button" class="btn" id="marker-cancel" hidden>Batal edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Registri marker</h2>
+            <div class="filters">
+              <label class="sr-only" for="marker-search">Cari marker</label>
+              <input id="marker-search" type="search" placeholder="Cari ID, label, lokasi…">
+              <label class="sr-only" for="marker-filter">Filter status</label>
+              <select id="marker-filter">
+                <option value="all">Semua status</option>
+                <option value="unredacted">Belum diredaksi</option>
+                <option value="pending">Menunggu</option>
+                <option value="redacted">Sudah diredaksi</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="marker-table">
+              <caption class="sr-only">Daftar marker</caption>
+              <thead>
+                <tr><th scope="col">ID</th><th scope="col">Label</th><th scope="col">Tipe</th><th scope="col">Lokasi</th><th scope="col">Status</th><th scope="col">Dirujuk</th><th scope="col"><span class="sr-only">Aksi</span></th></tr>
+              </thead>
+              <tbody id="marker-tbody"></tbody>
+            </table>
+          </div>
+          <div id="marker-empty" class="empty" hidden><p>Belum ada marker. Tambahkan marker seperti <code>MK-001</code> untuk menandai bagian bukti yang perlu diredaksi.</p></div>
+          <div id="marker-noresult" class="empty" hidden><p>Tidak ada marker yang cocok dengan pencarian/filter.</p></div>
+        </div>
+      </section>
+
+      <!-- ===================== CHECKLIST ===================== -->
+      <section id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" class="panel" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2>Checklist redaksi</h2>
+            <span id="checklist-blockers" class="pill"></span>
+          </div>
+          <div class="progress-row">
+            <progress id="checklist-progress" max="100" value="0" aria-labelledby="checklist-progress-label"></progress>
+            <span id="checklist-progress-label">0%</span>
+          </div>
+          <ul id="checklist-list" class="check-list"></ul>
+          <div id="checklist-empty" class="empty" hidden><p>Checklist kosong. Ekspor diblokir sampai ada minimal satu item yang selesai.</p></div>
+        </div>
+        <div class="card">
+          <h2 id="check-form-title">Tambah item kustom</h2>
+          <form id="check-form" class="grid-form" novalidate>
+            <input type="hidden" name="id">
+            <label class="field span-2">Teks item
+              <input name="text" type="text" maxlength="200" required>
+            </label>
+            <label class="field">Tautkan marker (opsional)
+              <select name="markerId" id="check-marker-select"></select>
+            </label>
+            <div class="form-errors span-2" id="check-errors" role="alert" aria-live="assertive"></div>
+            <div class="actions span-2">
+              <button type="submit" class="btn primary" id="check-submit">Tambah item</button>
+              <button type="button" class="btn" id="check-cancel" hidden>Batal edit</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================== HASH ===================== -->
+      <section id="panel-hashes" role="tabpanel" aria-labelledby="tab-hashes" class="panel" hidden>
+        <div class="card">
+          <h2>Hash file (SHA-256 lokal)</h2>
+          <p class="hint">File dibaca di memori browser hanya untuk dihitung hash-nya via Web Crypto, lalu dibuang. Yang dicatat hanya <strong>nama, ukuran, tipe, waktu ubah terakhir, dan SHA-256</strong>. Gunakan hanya file sintetis.</p>
+          <div class="dropzone" id="dropzone">
+            <label for="file-input" class="btn primary">Pilih file…</label>
+            <input id="file-input" type="file" multiple class="visually-hidden-input">
+            <span>atau seret file ke sini</span>
+          </div>
+          <div id="hash-status" class="status-line" role="status" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h2>Manifest hash</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption class="sr-only">Manifest hash file</caption>
+              <thead><tr><th scope="col">Nama</th><th scope="col">Ukuran</th><th scope="col">Tipe</th><th scope="col">Terakhir diubah</th><th scope="col">SHA-256</th><th scope="col"><span class="sr-only">Aksi</span></th></tr></thead>
+              <tbody id="hash-tbody"></tbody>
+            </table>
+          </div>
+          <div id="hash-empty" class="empty" hidden><p>Belum ada file yang di-hash.</p></div>
+        </div>
+      </section>
+
+      <!-- ===================== EKSPOR ===================== -->
+      <section id="panel-export" role="tabpanel" aria-labelledby="tab-export" class="panel" hidden>
+        <div class="card">
+          <h2>Gerbang ekspor</h2>
+          <div id="gate-box" class="gate" role="status" aria-live="polite"></div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-export-md">Unduh bundel .md</button>
+            <button type="button" class="btn" id="btn-refresh-preview">Perbarui pratinjau</button>
+            <button type="button" class="btn" id="btn-copy-md">Salin Markdown</button>
+          </div>
+          <div id="export-status" class="status-line" role="status" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h2>Pratinjau bundel</h2>
+          <pre id="md-preview" class="md-preview" tabindex="0" aria-label="Pratinjau Markdown"></pre>
+        </div>
+      </section>
+
+      <!-- ===================== DATA ===================== -->
+      <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="panel" hidden>
+        <div class="card">
+          <h2>Status demo &amp; reset</h2>
+          <p class="hint">Data tersimpan hanya di <code>localStorage</code> browser ini (timeline, marker, checklist, metadata hash). Tidak ada isi file yang disimpan.</p>
+          <div class="actions wrap">
+            <button type="button" class="btn primary" id="btn-seed">Reset ke seed sintetis (lolos gerbang)</button>
+            <button type="button" class="btn warn" id="btn-blocked">Muat demo terblokir</button>
+            <button type="button" class="btn danger" id="btn-empty">Kosongkan semua</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Impor / ekspor JSON pack</h2>
+          <p class="hint">Ekspor JSON memakai pemindaian rahasia yang sama dan diblokir bila ada pola rahasia. Impor hanya menerima bidang yang dikenal; bidang lain (mis. isi file) dibuang.</p>
+          <div class="actions wrap">
+            <button type="button" class="btn" id="btn-export-json">Unduh pack .json</button>
+            <label for="import-input" class="btn">Impor pack .json…</label>
+            <input id="import-input" type="file" accept="application/json,.json" class="visually-hidden-input">
+          </div>
+          <div id="data-status" class="status-line" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="sidebar" aria-label="Ringkasan status">
+      <div class="card">
+        <h2>Ringkasan</h2>
+        <dl class="stats">
+          <div><dt>Event timeline</dt><dd id="stat-events">0</dd></div>
+          <div><dt>Marker diredaksi</dt><dd id="stat-markers">0/0</dd></div>
+          <div><dt>Checklist</dt><dd id="stat-checklist">0%</dd></div>
+          <div><dt>File di-hash</dt><dd id="stat-hashes">0</dd></div>
+        </dl>
+        <h3>Penghalang ekspor</h3>
+        <ul id="side-blockers" class="blocker-list"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="app-footer">
+    <p>evidence-pack-builder · berjalan 100% lokal · CSP <code>connect-src 'none'</code> · MIT</p>
+  </footer>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

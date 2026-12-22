@@ -1,0 +1,12 @@
+{
+  "name": "evidence-pack-builder",
+  "version": "1.0.0",
+  "description": "Offline evidence pack builder for bug-bounty write-ups using synthetic data only. No network, no dependencies.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1"
+  },
+  "engines": { "node": ">=20" }
+}
